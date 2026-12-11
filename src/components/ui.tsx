@@ -67,6 +67,7 @@ export function Overlay({
   variant = "modal",
   label,
   wide,
+  narrow,
 }: {
   open: boolean;
   onClose: () => void;
@@ -74,6 +75,7 @@ export function Overlay({
   variant?: "modal" | "drawer-right" | "drawer-left";
   label: string;
   wide?: boolean;
+  narrow?: boolean;
 }) {
   useEffect(() => {
     if (!open) return;
@@ -90,7 +92,7 @@ export function Overlay({
   if (!open) return null;
   return (
     <div className={`overlay overlay-${variant}`} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`panel panel-${variant} ${wide ? "panel-wide" : ""}`} role="dialog" aria-modal="true" aria-label={label}>
+      <div className={`panel panel-${variant} ${wide ? "panel-wide" : ""} ${narrow ? "panel-narrow" : ""}`} role="dialog" aria-modal="true" aria-label={label}>
         <button className="icon-btn panel-close" onClick={onClose} aria-label="დახურვა">
           <IconX size={20} />
         </button>

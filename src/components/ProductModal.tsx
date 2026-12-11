@@ -16,7 +16,7 @@ import {
 import { SELLER_MAP } from "@/lib/sellers";
 import { SIZE_REQUIRED_MSG, useStore } from "@/lib/store";
 import { IconArrow, IconBag, IconCheck, IconHeart, IconMinus, IconPlus, IconTruck, IconX } from "./icons";
-import { ShoeArt } from "./ShoeArt";
+import { ShoePhoto } from "./ShoePhoto";
 import { DiscountBadge, Overlay, Price, Rating, SellerAvatar, StorePlace } from "./ui";
 
 interface Props {
@@ -49,15 +49,15 @@ export function ProductModal({ productId, onClose, onOpenSeller }: Props) {
       <div className="pm">
         <div className="pm-gallery">
           <div className="pm-stage">
-            <ShoeArt style={p.style} color={p.color} material={p.material} winter={p.season === "winter"} mirror={view === 1} className="art" />
+            <ShoePhoto id={p.photos[view]} alt={p.title} sizes="(max-width: 1024px) 100vw, 560px" priority />
             <div className="media-badges">
               <DiscountBadge pct={p.discountPct} />
             </div>
           </div>
           <div className="pm-thumbs">
             {[0, 1].map((v) => (
-              <button key={v} className={view === v ? "on" : ""} onClick={() => setView(v)} aria-label={v === 0 ? "გარე ხედი" : "შიდა ხედი"}>
-                <ShoeArt style={p.style} color={p.color} material={p.material} winter={p.season === "winter"} mirror={v === 1} className="art" />
+              <button key={v} className={view === v ? "on" : ""} onClick={() => setView(v)} aria-label={`ფოტო ${v + 1}`}>
+                <ShoePhoto id={p.photos[v]} alt="" sizes="84px" />
               </button>
             ))}
           </div>

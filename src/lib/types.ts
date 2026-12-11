@@ -72,6 +72,8 @@ export interface Product {
   highlights: Highlight[];
   stock: number;
   popularity: number;
+  /** Unsplash photo IDs: [main, alternate view] */
+  photos: [string, string];
 }
 
 export interface ShoeModel {
@@ -102,4 +104,54 @@ export interface Filters {
 export interface Highlight {
   text: string;
   good: boolean;
+}
+
+// ───────────── Accounts & orders (demo, stored in the browser) ─────────────
+
+export interface DeliveryInfo {
+  name: string;
+  /** 9 national digits, e.g. "5XXXXXXXX" */
+  phone: string;
+  city: string;
+  address: string;
+  note: string;
+}
+
+export interface OrderLine {
+  productId: string;
+  title: string;
+  sellerId: string;
+  size: number;
+  qty: number;
+  /** Unit price at the time of ordering */
+  price: number;
+  photo: string;
+}
+
+export type PaymentMethod = "card" | "cod";
+export type CardBrand = "Visa" | "Mastercard";
+
+export interface Order {
+  id: string;
+  createdAt: string;
+  lines: OrderLine[];
+  delivery: DeliveryInfo;
+  /** Always simulated: card orders use the fixed demo card, so no real card data exists. */
+  payment: { method: PaymentMethod; brand?: CardBrand; last4?: string };
+  subtotal: number;
+  deliveryFee: number;
+  savings: number;
+  total: number;
+}
+
+export interface UserProfile {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  city: string;
+  address: string;
+  createdAt: string;
+  favorites: string[];
+  orders: Order[];
 }

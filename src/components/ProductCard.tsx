@@ -5,7 +5,7 @@ import { SELLER_MAP } from "@/lib/sellers";
 import { SIZE_REQUIRED_MSG, useStore } from "@/lib/store";
 import type { Product } from "@/lib/types";
 import { IconCheck, IconHeart } from "./icons";
-import { ShoeArt } from "./ShoeArt";
+import { ShoePhoto } from "./ShoePhoto";
 import { DiscountBadge, Price, StorePlace } from "./ui";
 
 interface Props {
@@ -45,14 +45,7 @@ export function ProductCard({ product: p, onOpen }: Props) {
   return (
     <article className="product-card" onClick={() => onOpen(p.id)}>
       <div className="card-media">
-        <ShoeArt
-          style={p.style}
-          color={p.color}
-          material={p.material}
-          winter={p.season === "winter"}
-          plate={false}
-          className="art"
-        />
+        <ShoePhoto id={p.photos[0]} alt={p.title} sizes="(max-width: 760px) 50vw, (max-width: 1240px) 33vw, 300px" />
         <div className="media-badges">
           <DiscountBadge pct={p.discountPct} />
         </div>

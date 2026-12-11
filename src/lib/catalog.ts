@@ -1,5 +1,6 @@
 import { SELLERS, SELLER_MAP } from "./sellers";
 import { MATERIAL_LABEL, deliveryLabel, isMarket } from "./labels";
+import { photoPool } from "./photos";
 import type { Category, ColorKey, Highlight, Material, Product, Season, Seller, ShoeModel, ShoeStyle } from "./types";
 
 /* ───────────────────────── Seeded RNG (deterministic → no hydration mismatch) ───────────────────────── */
@@ -383,6 +384,7 @@ function buildCatalog(): { products: Product[]; models: ShoeModel[] } {
         highlights: highlightsFor(seller, l.material),
         stock: Math.round(between(1, 24)),
         popularity: Math.round(between(40, 100)),
+        photos: ["", ""],
       });
     }
   }
@@ -421,6 +423,7 @@ function buildCatalog(): { products: Product[]; models: ShoeModel[] } {
       highlights: highlightsFor(seller, finalMaterial),
       stock: Math.round(between(1, 18)),
       popularity: Math.round(between(10, 90)),
+      photos: ["", ""],
     });
   }
 
@@ -462,6 +465,22 @@ function buildCatalog(): { products: Product[]; models: ShoeModel[] } {
     });
 
   products.forEach((p, i) => (p.id = `p${String(i + 1).padStart(3, "0")}`));
+
+  // Photos: every listing of a shared model shows the same pair of photos (it is the same shoe);
+  // one-off items rotate through their style's pool so neighbours look different.
+  const cursor = new Map<string[], number>();
+  const modelPhotos = new Map<string, [string, string]>();
+  for (const p of products) {
+    if (p.modelId && modelPhotos.has(p.modelId)) {
+      p.photos = modelPhotos.get(p.modelId)!;
+      continue;
+    }
+    const pool = photoPool(p.category, p.style);
+    const n = cursor.get(pool) ?? Math.floor(rng() * pool.length);
+    cursor.set(pool, n + 1);
+    p.photos = [pool[n % pool.length], pool[(n + 1) % pool.length]];
+    if (p.modelId) modelPhotos.set(p.modelId, p.photos);
+  }
 
   const models: ShoeModel[] = MODEL_DEFS.map(({ base: _b, listings: _l, ...m }) => m);
   return { products, models };

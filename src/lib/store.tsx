@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useAuth } from "./auth";
 import { PRODUCT_MAP } from "./catalog";
 
 /** One cart line = one product in one specific size. */
@@ -39,8 +40,11 @@ const LS_KEY = "fw-store-v2";
 const sameLine = (l: CartLine, productId: string, size: number) => l.productId === productId && l.size === size;
 
 export function StoreProvider({ children }: { children: ReactNode }) {
+  const { user, setFavorites: setUserFavorites } = useAuth();
   const [cart, setCart] = useState<CartLine[]>([]);
-  const [favorites, setFavorites] = useState<string[]>([]);
+  /** Favorites saved while signed out; signed-in users keep theirs on their profile. */
+  const [guestFavorites, setGuestFavorites] = useState<string[]>([]);
+  const favorites = user ? user.favorites : guestFavorites;
   const [hydrated, setHydrated] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
 
@@ -53,7 +57,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setCart(
           (data.cart ?? []).filter((l) => PRODUCT_MAP[l.productId] && PRODUCT_MAP[l.productId].sizes.includes(l.size)),
         );
-        setFavorites((data.favorites ?? []).filter((id) => PRODUCT_MAP[id]));
+        setGuestFavorites((data.favorites ?? []).filter((id) => PRODUCT_MAP[id]));
       }
     } catch {
       /* ignore corrupt storage */
@@ -62,8 +66,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (hydrated) localStorage.setItem(LS_KEY, JSON.stringify({ cart, favorites }));
-  }, [cart, favorites, hydrated]);
+    if (hydrated) localStorage.setItem(LS_KEY, JSON.stringify({ cart, favorites: guestFavorites }));
+  }, [cart, guestFavorites, hydrated]);
+
+  // On sign-in, favorites saved as a guest are merged into the account
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId || guestFavorites.length === 0 || !user) return;
+    setUserFavorites([...user.favorites, ...guestFavorites.filter((id) => !user.favorites.includes(id))]);
+    setGuestFavorites([]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
 
   const notify = useCallback((text: string) => {
     const id = Date.now() + Math.random();
@@ -107,9 +120,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (productId: string) => {
       const has = favorites.includes(productId);
       notify(has ? "ამოიშალა ფავორიტებიდან" : "შენახულია ფავორიტებში");
-      setFavorites((f) => (has ? f.filter((x) => x !== productId) : f.includes(productId) ? f : [...f, productId]));
+      const next = has ? favorites.filter((x) => x !== productId) : [...favorites, productId];
+      if (user) setUserFavorites(next);
+      else setGuestFavorites(next);
     },
-    [favorites, notify],
+    [favorites, notify, user, setUserFavorites],
   );
 
   const value = useMemo<StoreValue>(

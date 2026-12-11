@@ -1,51 +1,26 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { computeCart } from "@/lib/cart";
 import { PRODUCT_MAP } from "@/lib/catalog";
 import { MATERIAL_LABEL, formatPrice } from "@/lib/labels";
 import { SELLER_MAP } from "@/lib/sellers";
 import { useStore } from "@/lib/store";
-import { IconBag, IconCheck, IconHeart, IconMinus, IconPlus, IconTrash } from "./icons";
-import { ShoeArt } from "./ShoeArt";
+import { IconArrow, IconBag, IconHeart, IconMinus, IconPlus, IconTrash } from "./icons";
+import { ShoePhoto } from "./ShoePhoto";
 import { DiscountBadge, Overlay, SellerAvatar } from "./ui";
 
 interface Props {
   open: "cart" | "favorites" | null;
   setOpen: (v: "cart" | "favorites" | null) => void;
   onOpenProduct: (id: string) => void;
+  onCheckout: () => void;
 }
 
-export function CartDrawer({ open, setOpen, onOpenProduct }: Props) {
+export function CartDrawer({ open, setOpen, onOpenProduct, onCheckout }: Props) {
   const { cart, favorites, setQty, removeFromCart, clearCart, toggleFavorite, inCart, cartCount } = useStore();
-  const [done, setDone] = useState<null | { total: number; orders: number }>(null);
-
-  const groups = useMemo(() => {
-    const map = new Map<string, typeof cart>();
-    cart.forEach((l) => {
-      const sid = PRODUCT_MAP[l.productId].sellerId;
-      map.set(sid, [...(map.get(sid) ?? []), l]);
-    });
-    return [...map.entries()].map(([sid, lines]) => {
-      const s = SELLER_MAP[sid];
-      const sub = lines.reduce((n, l) => n + PRODUCT_MAP[l.productId].price * l.qty, 0);
-      const free = s.freeDeliveryFrom !== null && sub >= s.freeDeliveryFrom;
-      const delivery = free ? 0 : s.deliveryFee;
-      const toFree = s.freeDeliveryFrom && !free ? s.freeDeliveryFrom - sub : 0;
-      return { s, lines, sub, delivery, toFree };
-    });
-  }, [cart]);
-
-  const subtotal = groups.reduce((n, g) => n + g.sub, 0);
-  const delivery = groups.reduce((n, g) => n + g.delivery, 0);
-  const savings = cart.reduce((n, l) => {
-    const p = PRODUCT_MAP[l.productId];
-    return n + (p.oldPrice ? (p.oldPrice - p.price) * l.qty : 0);
-  }, 0);
-
-  const close = () => {
-    setOpen(null);
-    setDone(null);
-  };
+  const { groups, subtotal, delivery, savings, total } = useMemo(() => computeCart(cart), [cart]);
+  const close = () => setOpen(null);
 
   return (
     <Overlay open={open !== null} onClose={close} variant="drawer-right" label="კალათა და ფავორიტები">
@@ -65,16 +40,7 @@ export function CartDrawer({ open, setOpen, onOpenProduct }: Props) {
         {open === "cart" && (
           <>
             <div className="drawer-body">
-              {done ? (
-                <div className="empty success">
-                  <div className="empty-ico"><IconCheck size={30} /></div>
-                  <h3>სადემონსტრაციო შეკვეთა მიღებულია!</h3>
-                  <p>
-                    {done.orders} გამყიდველთან · ჯამი {formatPrice(done.total)}. ეს არის სიმულაცია — რეალური გადახდა და მიწოდება არ განხორციელდება.
-                  </p>
-                  <button className="btn btn-outline" onClick={close}>კატალოგში დაბრუნება</button>
-                </div>
-              ) : groups.length === 0 ? (
+              {groups.length === 0 ? (
                 <div className="empty">
                   <div className="empty-ico"><IconBag size={28} /></div>
                   <h3>კალათა ცარიელია</h3>
@@ -82,17 +48,17 @@ export function CartDrawer({ open, setOpen, onOpenProduct }: Props) {
                 </div>
               ) : (
                 groups.map((g) => (
-                  <section key={g.s.id} className="cart-group">
+                  <section key={g.seller.id} className="cart-group">
                     <header>
-                      <SellerAvatar seller={g.s} size={28} />
-                      <b className="grow">{g.s.name}</b>
+                      <SellerAvatar seller={g.seller} size={28} />
+                      <b className="grow">{g.seller.name}</b>
                     </header>
                     {g.lines.map((l) => {
                       const p = PRODUCT_MAP[l.productId];
                       return (
                         <div key={`${l.productId}-${l.size}`} className="cart-line">
                           <button className="cl-thumb" onClick={() => onOpenProduct(p.id)} aria-label={p.title}>
-                            <ShoeArt style={p.style} color={p.color} material={p.material} winter={p.season === "winter"} className="art" />
+                            <ShoePhoto id={p.photos[0]} alt="" sizes="92px" />
                           </button>
                           <div className="grow">
                             <button className="cl-title" onClick={() => onOpenProduct(p.id)}>{p.title}</button>
@@ -115,7 +81,7 @@ export function CartDrawer({ open, setOpen, onOpenProduct }: Props) {
                       );
                     })}
                     <footer>
-                      <span>ქვეჯამი {formatPrice(g.sub)}</span>
+                      <span>ქვეჯამი {formatPrice(g.subtotal)}</span>
                       <span>{g.delivery ? `მიტანა ${formatPrice(g.delivery)}` : "მიტანა უფასოა"}</span>
                       {g.toFree > 0 && <em>უფასო მიტანამდე დარჩა {formatPrice(g.toFree)}</em>}
                     </footer>
@@ -123,27 +89,19 @@ export function CartDrawer({ open, setOpen, onOpenProduct }: Props) {
                 ))
               )}
             </div>
-            {!done && groups.length > 0 && (
+            {groups.length > 0 && (
               <div className="drawer-foot">
                 <dl className="summary">
                   <div><dt>პროდუქცია</dt><dd>{formatPrice(subtotal)}</dd></div>
-                  <div><dt>მიტანა ({groups.length} გამყიდველი)</dt><dd>{delivery ? formatPrice(delivery) : "უფასო"}</dd></div>
+                  <div><dt>მიწოდების საფასური ({groups.length} მაღაზია)</dt><dd>{delivery ? formatPrice(delivery) : "უფასო"}</dd></div>
                   {savings > 0 && <div className="save"><dt>დანაზოგი ფასდაკლებით</dt><dd>−{formatPrice(savings)}</dd></div>}
-                  <div className="total"><dt>სულ</dt><dd>{formatPrice(subtotal + delivery)}</dd></div>
+                  <div className="total"><dt>სულ</dt><dd>{formatPrice(total)}</dd></div>
                 </dl>
-                <p className="demo-note">
-                  ⓘ სადემონსტრაციო რეჟიმი: შეკვეთა სიმულირებულია. თითოეულ გამყიდველთან შეკვეთა ცალკე ფორმდება.
-                </p>
+                <p className="demo-note">ⓘ საჩვენებელი საიტი: რეალური თანხა არ ჩამოიჭრება. მიწოდება მაღაზიების მიხედვით ითვლება, რადგან თითოეული მაღაზია ამანათს ცალკე აგზავნის.</p>
                 <div className="foot-actions">
                   <button className="btn btn-ghost" onClick={clearCart}>გასუფთავება</button>
-                  <button
-                    className="btn btn-primary btn-lg grow"
-                    onClick={() => {
-                      setDone({ total: subtotal + delivery, orders: groups.length });
-                      clearCart();
-                    }}
-                  >
-                    შეკვეთის გაფორმება (დემო)
+                  <button className="btn btn-primary btn-lg grow" onClick={onCheckout}>
+                    შეკვეთის გაფორმება <IconArrow size={16} />
                   </button>
                 </div>
               </div>
@@ -166,7 +124,7 @@ export function CartDrawer({ open, setOpen, onOpenProduct }: Props) {
                 return (
                   <div key={id} className="fav-line">
                     <button className="cl-thumb" onClick={() => onOpenProduct(p.id)} aria-label={p.title}>
-                      <ShoeArt style={p.style} color={p.color} material={p.material} winter={p.season === "winter"} className="art" />
+                      <ShoePhoto id={p.photos[0]} alt="" sizes="92px" />
                     </button>
                     <div className="grow">
                       <button className="cl-title" onClick={() => onOpenProduct(p.id)}>{p.title}</button>

@@ -22,3 +22,9 @@ npm run build && npm start
 | `src/components/*` | Catalog cards, filter sidebar/drawer, detail modal, cart/favorites drawer, sellers directory and profiles |
 
 All sellers, prices, and orders are fictional; checkout is simulated.
+
+## Accounts, checkout and photos
+
+- **Accounts (demo):** registration, sign-in, "quick demo login" (`demo@footwear.ge` / `demo2026`), and a header menu with My Orders, Saved Favorites and Log Out. Everything is stored in this browser's `localStorage` (`src/lib/auth.tsx`). Passwords are kept only as a salted SHA-256 hash. This is a showcase, not real security; a live shop needs a backend.
+- **Checkout:** delivery details (auto-filled from the profile, guests allowed) → payment method (Visa/Mastercard card form with formatting and Luhn/expiry checks, or pay the courier) → summary → simulated payment → receipt. Orders are saved to My Orders and the cart is cleared. Only the card brand and last 4 digits are stored, never the full number or CVC. No money moves; test with `4242 4242 4242 4242`.
+- **Photos:** real product photography from Unsplash (`images.unsplash.com`, Unsplash License), mapped by category and shoe style in `src/lib/photos.ts`. Shots with visible brand logos were left out because the stores are fictional. `next.config.ts` allows that host in `images.remotePatterns`.

@@ -6,29 +6,37 @@ import { EMPTY_FILTERS, activeChips, applyFilters, sortProducts } from "@/lib/fi
 import { CATEGORY_LABEL, SORT_LABEL } from "@/lib/labels";
 import { StoreProvider, useStore } from "@/lib/store";
 import type { Category, Filters, SortKey } from "@/lib/types";
+import { AuthProvider } from "@/lib/auth";
+import { AccountMenu } from "./AccountMenu";
+import { AuthModal, type AuthMode } from "./AuthModal";
 import { CartDrawer } from "./CartDrawer";
+import { CheckoutModal } from "./CheckoutModal";
+import { OrdersModal } from "./OrdersModal";
 import { FilterPanel } from "./FilterPanel";
 import { IconArrow, IconBag, IconFilter, IconHeart, IconSearch, IconX } from "./icons";
 import { ProductCard } from "./ProductCard";
 import { ProductModal } from "./ProductModal";
 import { SellerModal, SellersView } from "./SellersView";
-import { ShoeArt } from "./ShoeArt";
+import { ShoePhoto } from "./ShoePhoto";
+import { HERO_PHOTOS, TILE_PHOTOS } from "@/lib/photos";
 import { Overlay } from "./ui";
 
 type View = "catalog" | "sellers";
 
 export default function MarketplaceApp() {
   return (
-    <StoreProvider>
-      <Shell />
-    </StoreProvider>
+    <AuthProvider>
+      <StoreProvider>
+        <Shell />
+      </StoreProvider>
+    </AuthProvider>
   );
 }
 
-const CATEGORY_TILES: { key: Category; title: string; sub: string; art: Parameters<typeof ShoeArt>[0] }[] = [
-  { key: "women", title: "ქალის", sub: "ბალეტკები, ჩელსი, ქუსლები", art: { style: "ankle", color: "beige", material: "suede" } },
-  { key: "men", title: "მამაკაცის", sub: "ლოფერები, ოქსფორდები, სნიკერები", art: { style: "loafer", color: "brown", material: "natural" } },
-  { key: "kids", title: "ბავშვის", sub: "ლიპუჩიანი კედები და ზამთრის ჩექმები", art: { style: "velcro", color: "blue", material: "textile" } },
+const CATEGORY_TILES: { key: Category; title: string; sub: string }[] = [
+  { key: "women", title: "ქალის", sub: "ბალეტკები, ჩელსი, ქუსლები" },
+  { key: "men", title: "მამაკაცის", sub: "ლოფერები, ოქსფორდები, სნიკერები" },
+  { key: "kids", title: "ბავშვის", sub: "ლიპუჩიანი კედები და ზამთრის ჩექმები" },
 ];
 
 function Shell() {
@@ -40,6 +48,9 @@ function Shell() {
   const [sellerId, setSellerId] = useState<string | null>(null);
   const [drawer, setDrawer] = useState<"cart" | "favorites" | null>(null);
   const [mobileFilters, setMobileFilters] = useState(false);
+  const [authMode, setAuthMode] = useState<AuthMode | null>(null);
+  const [ordersOpen, setOrdersOpen] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
 
   const deferred = useDeferredValue(filters);
   const results = useMemo(() => sortProducts(applyFilters(PRODUCTS, deferred), sort), [deferred, sort]);
@@ -146,6 +157,7 @@ function Shell() {
               <IconBag size={20} />
               {cartCount > 0 && <span className="bubble bubble-n">{cartCount}</span>}
             </button>
+            <AccountMenu onLogin={() => setAuthMode("login")} onOrders={() => setOrdersOpen(true)} onFavorites={() => setDrawer("favorites")} />
           </div>
         </div>
       </header>
@@ -173,10 +185,10 @@ function Shell() {
                 </div>
                 <div className="hero-visual" aria-hidden>
                   <div className="hv-back">
-                    <ShoeArt style="chelsea" color="brown" material="natural" plate={false} className="art" />
+                    <ShoePhoto id={HERO_PHOTOS.main} alt="" sizes="(max-width: 1024px) 70vw, 420px" priority />
                   </div>
                   <div className="hv-front">
-                    <ShoeArt style="sneaker" color="white" material="natural" plate={false} mirror className="art" />
+                    <ShoePhoto id={HERO_PHOTOS.second} alt="" sizes="(max-width: 1024px) 45vw, 280px" priority />
                   </div>
                 </div>
               </div>
@@ -186,7 +198,7 @@ function Shell() {
               {CATEGORY_TILES.map((t) => (
                 <button key={t.key} className="tile" onClick={() => goCategory(t.key)}>
                   <div className="tile-art">
-                    <ShoeArt {...t.art} plate={false} className="art" />
+                    <ShoePhoto id={TILE_PHOTOS[t.key]} alt={`${t.title} ფეხსაცმელი`} sizes="(max-width: 760px) 100vw, 33vw" />
                   </div>
                   <div className="tile-copy">
                     <h3>{t.title}</h3>
@@ -317,7 +329,33 @@ function Shell() {
           setDrawer(null);
           setProductId(id);
         }}
+        onCheckout={() => {
+          setDrawer(null);
+          setCheckoutOpen(true);
+        }}
       />
+      <CheckoutModal
+        open={checkoutOpen}
+        onClose={() => setCheckoutOpen(false)}
+        onLogin={() => setAuthMode("login")}
+        onOrders={() => {
+          setCheckoutOpen(false);
+          setOrdersOpen(true);
+        }}
+      />
+      <OrdersModal
+        open={ordersOpen}
+        onClose={() => setOrdersOpen(false)}
+        onRegister={() => {
+          setOrdersOpen(false);
+          setAuthMode("register");
+        }}
+        onOpenProduct={(id) => {
+          setOrdersOpen(false);
+          setProductId(id);
+        }}
+      />
+      <AuthModal mode={authMode} setMode={setAuthMode} />
 
       <div className="toasts" aria-live="polite">
         {toasts.map((t) => (

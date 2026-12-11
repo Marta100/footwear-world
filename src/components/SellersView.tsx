@@ -33,7 +33,7 @@ export function SellersView({ onShowSellerItems, onOpenSeller }: ViewProps) {
           <span className="eyebrow">მაღაზიები</span>
           <h2>ჩვენი მაღაზიები</h2>
           <p className="muted">
-            ყველა მაღაზია ყიდის ონლაინ და აწვდის კურიერით. ზოგს ფიზიკური მისამართიც აქვს — თბილისში, ბაზრობაზე ან სხვა ქალაქში. <span className="demo-tag">დემო მონაცემები</span>
+            ყველა მაღაზია ყიდის ონლაინ და აწვდის კურიერით. ზოგს ფიზიკური მისამართიც აქვს — თბილისში, ბაზრობაზე ან სხვა ქალაქში. <span className="demo-tag">საჩვენებელი მონაცემები: მაღაზიები და მისამართები გამოგონილია</span>
           </p>
         </div>
         <div className="seller-filters">
@@ -120,7 +120,7 @@ export function SellerModal({ sellerId, onClose, onOpenProduct, onShowSellerItem
         <header className="sp-banner" style={{ "--h": s.hue } as CSSProperties}>
           <SellerAvatar seller={s} size={72} />
           <div className="grow">
-            <span className="demo-tag">დემო</span>
+            <span className="demo-tag">სადემონსტრაციო მაღაზია</span>
             <h2 className="sp-name">
               {s.name} <StorePlace seller={s} />
             </h2>
